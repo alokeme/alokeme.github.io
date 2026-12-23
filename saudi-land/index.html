@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e7c7a4">
+  <meta name="description" content="استوديو لنحت تضاريس سعودية ثلاثية الأبعاد: كثبان، أودية، واحات، وكتابة عربية على الأرض.">
+  <title>تضاريس — أرض سعودية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="paper" aria-hidden="true"></div>
+  <canvas id="world" aria-label="مشهد التضاريس"></canvas>
+
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M4 28c4-1 6-8 10-8s5 6 9 6 5-10 13-12" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M4 22c5-1 7-7 11-6s4 5 8 4 6-8 13-9" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M5 16c4-2 8-8 12-6s3 5 8 3 5-6 10-5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      </svg>
+      <div>
+        <strong>تضاريس</strong>
+        <span>أرض سعودية</span>
+      </div>
+    </div>
+
+    <div class="drop">
+      <button id="scenesBtn" type="button" aria-haspopup="true" aria-expanded="false">المشاهد</button>
+      <div id="sceneMenu" class="menu scenes" hidden></div>
+    </div>
+
+    <div class="hist">
+      <button id="undoBtn" type="button" title="تراجع">تراجع</button>
+      <button id="redoBtn" type="button" title="إعادة">إعادة</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button id="newBtn" type="button">جديد</button>
+    <button id="linkBtn" type="button">نسخ الرابط</button>
+    <button id="exportBtn" type="button" class="dark">تصدير صورة</button>
+  </header>
+
+  <nav id="tools" aria-label="أدوات الرسم">
+    <button type="button" data-tool="orbit" class="on" title="تحريك المشهد">تحريك</button>
+    <button type="button" data-tool="brush" title="الفرشاة">فرشاة</button>
+    <button type="button" data-tool="type" title="الكتابة">كتابة</button>
+    <button type="button" data-tool="land" title="الأرض">الأرض</button>
+  </nav>
+
+  <aside id="panel" aria-label="إعدادات الأرض">
+    <div class="panel-head">
+      <strong id="panelTitle">الأرض</strong>
+      <button id="closePanel" type="button" aria-label="إغلاق اللوحة">إغلاق</button>
+    </div>
+
+    <section data-panel="land">
+      <div id="landmap" role="group" aria-label="خريطة المناخ والتضاريس">
+        <span class="c nw">طويق</span>
+        <span class="c ne">السودة</span>
+        <span class="c sw">النفود</span>
+        <span class="c se">الأحساء</span>
+        <i id="pin"></i>
+      </div>
+      <p class="hint" id="biomeHint">هضبة نجد وحافة طويق</p>
+
+      <label class="slider">
+        <span>ارتفاع الكتلة <output id="blockOut"></output></span>
+        <input id="block" type="range" min="0.35" max="1.6" step="0.01">
+      </label>
+      <label class="slider">
+        <span>منسوب الماء <output id="seaOut"></output></span>
+        <input id="sea" type="range" min="0" max="1" step="0.01">
+      </label>
+      <label class="slider">
+        <span>الطقس <output id="weatherOut"></output></span>
+        <input id="weather" type="range" min="0" max="1" step="0.01">
+      </label>
+      <label class="slider">
+        <span>الحياة <output id="lifeOut"></output></span>
+        <input id="life" type="range" min="0" max="1" step="0.01">
+      </label>
+      <label class="slider">
+        <span>وقت اليوم <output id="timeOut"></output></span>
+        <input id="time" type="range" min="0" max="1" step="0.01">
+      </label>
+      <label class="slider">
+        <span>المدرجات <output id="terraceOut"></output></span>
+        <input id="terrace" type="range" min="0" max="28" step="1">
+      </label>
+
+      <div class="seg" id="paletteSeg" role="group" aria-label="لوحة الألوان">
+        <button type="button" data-palette="najd">نجد</button>
+        <button type="button" data-palette="nafud">نفود</button>
+        <button type="button" data-palette="ula">العلا</button>
+        <button type="button" data-palette="sea">البحر</button>
+        <button type="button" data-palette="asir">عسير</button>
+      </div>
+
+      <div class="seg" id="viewSeg" role="group" aria-label="زاوية النظر">
+        <button type="button" data-view="3d" class="on">منظور</button>
+        <button type="button" data-view="top">من أعلى</button>
+      </div>
+    </section>
+
+    <section data-panel="brush" hidden>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="build" class="on">بناء</button>
+        <button type="button" data-mode="cut">حفر</button>
+      </div>
+      <label class="slider">
+        <span>حجم الفرشاة <output id="radiusOut"></output></span>
+        <input id="radius" type="range" min="0.4" max="4.2" step="0.05">
+      </label>
+      <label class="slider">
+        <span>النعومة <output id="softOut"></output></span>
+        <input id="soft" type="range" min="0.15" max="1" step="0.01">
+      </label>
+      <label class="slider">
+        <span>القوة <output id="powerOut"></output></span>
+        <input id="power" type="range" min="0.08" max="0.7" step="0.01">
+      </label>
+      <p class="hint">اسحب على الأرض للبناء أو الحفر. مفتاح Alt يعكس الأداة مؤقتاً. الإبطاء يعمّق الأثر.</p>
+    </section>
+
+    <section data-panel="type" hidden>
+      <label class="field">
+        <span>النص</span>
+        <input id="typeText" type="text" maxlength="42" value="نجد" dir="rtl">
+      </label>
+      <div class="seg" id="typeModeSeg">
+        <button type="button" data-typemode="build" class="on">بارز</button>
+        <button type="button" data-typemode="cut">محفور</button>
+      </div>
+      <label class="slider">
+        <span>حجم الحرف <output id="typeSizeOut"></output></span>
+        <input id="typeSize" type="range" min="0.8" max="3.2" step="0.05">
+      </label>
+      <label class="slider">
+        <span>دوران النص <output id="typeRotOut"></output></span>
+        <input id="typeRot" type="range" min="-180" max="180" step="1">
+      </label>
+      <p class="hint">اضغط على الأرض لوضع الكلمة. يمكن نقش أسماء الأماكن بالعربية.</p>
+    </section>
+  </aside>
+
+  <div id="typePop" class="type-pop" hidden>
+    <input id="typeLive" type="text" maxlength="42" dir="rtl" aria-label="نص يُنقش على الأرض">
+    <button id="typeApply" type="button">نقش</button>
+  </div>
+
+  <p id="status" role="status">جارٍ تجهيز الأرض…</p>
+  <p id="toast" hidden></p>
+
+  <dialog id="newDialog">
+    <form method="dialog">
+      <strong>كتلة جديدة</strong>
+      <p>ابدأ من أرض فارغة، ثم ابنِ أو احفر.</p>
+      <button value="sand">سطح رملي</button>
+      <button value="block">كتلة مرتفعة للحفر</button>
+      <button value="cancel">إلغاء</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
